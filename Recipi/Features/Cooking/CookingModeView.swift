@@ -31,8 +31,13 @@ struct CookingModeView: View {
 
                 TabView(selection: $currentStep) {
                     ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                        StepPage(step: step, number: index + 1, count: steps.count, units: units)
-                            .tag(index)
+                        StepPage(
+                            step: step, number: index + 1, count: steps.count, units: units,
+                            ingredients: ingredients, scale: scale, isCurrent: currentStep == index,
+                            language: recipe.translatedLanguage ?? recipe.originalLanguage,
+                            showAll: { showsIngredients = true }
+                        )
+                        .tag(index)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -175,6 +180,11 @@ private struct StepPage: View {
     let number: Int
     let count: Int
     let units: MeasurementPreference
+    let ingredients: [Ingredient]
+    let scale: Double
+    let isCurrent: Bool
+    let language: String?
+    let showAll: () -> Void
 
     var body: some View {
         ScrollView {
@@ -200,6 +210,13 @@ private struct StepPage: View {
                     .font(Theme.Fonts.step)
                     .foregroundStyle(Theme.Colors.textPrimary)
                     .lineSpacing(6)
+
+                if !ingredients.isEmpty {
+                    StepIngredientSuggestions(
+                        step: step.text, lines: ingredients.map(\.text), language: language,
+                        scale: scale, units: units, isCurrent: isCurrent, showAll: showAll
+                    )
+                }
             }
             .frame(maxWidth: 720, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)

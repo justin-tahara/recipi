@@ -61,7 +61,10 @@ Every change to recipi keeps the promises above. In practice:
   Apple frameworks only.
 - Data stays in the App Group container and the person's **private**
   CloudKit database. Never the public or shared database.
-- Parsing and smart features run on the device.
+- Parsing and smart features run on the device. When the cook expands
+  **Ingredients for this step**, only the current instruction and ingredient
+  names are passed to the local model. Its suggested row numbers are held
+  in memory. It cannot edit a recipe or the grocery list.
 
 If a change needs a new network call, service or dependency, say so in the
 pull request and explain why. It needs discussion before it can go in.

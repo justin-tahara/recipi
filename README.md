@@ -24,7 +24,12 @@ recipi is built as an open alternative to paid recipe apps like Mela.
   and notes.
 - **Library.** Search by title or ingredient, filter by tag, with photos.
 - **Cooking mode.** One step at a time, screen kept awake, and an ingredient
-  checklist to tick off as you go.
+  checklist to tick off as you go. Tap **Ingredients for this step** for
+  matches with full recipe amounts. On supported devices, the on-device
+  Apple model can suggest additional matches.
+- **Translation.** Translate a recipe on your device and return to the
+  original. If a translation changes a parsed ingredient amount or a
+  recognized measure, that line keeps its original text.
 - **Scaling and groceries.** Change the servings and every amount scales.
   Add a recipe's ingredients to the grocery list, or send the list to
   Reminders.

@@ -63,7 +63,7 @@ enum SamplePhoto {
     }
 
     /// The picture as a JPEG, or nil if it couldn't be drawn.
-    static func jpeg(_ style: Style) -> Data? {
+    static func jpeg(_ style: Style, widePreview: Bool = false) -> Data? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(
                 data: nil,
@@ -89,7 +89,9 @@ enum SamplePhoto {
             drawLoaf(style, in: context, random: &random)
         }
 
-        guard let image = context.makeImage() else { return nil }
+        guard let drawing = context.makeImage() else { return nil }
+        let preview = CGRect(x: 0, y: (height - 630) / 2, width: width, height: 630)
+        guard let image = widePreview ? drawing.cropping(to: preview) : drawing else { return nil }
         let output = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else {
             return nil

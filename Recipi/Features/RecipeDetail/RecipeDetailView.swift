@@ -2,9 +2,10 @@ import RecipiDesign
 import RecipiKit
 import SwiftData
 import SwiftUI
+import UIKit
 
-/// A recipe laid out like a Notion page: cover photo, big title, a short
-/// property list, then ingredients, method and notes.
+/// Keep the recipe and cooking controls together. Reference information
+/// like the original page and tags follows the instructions.
 struct RecipeDetailView: View {
     @Bindable var recipe: Recipe
     @Environment(\.modelContext) private var modelContext
@@ -35,25 +36,27 @@ struct RecipeDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if recipe.photoData != nil {
-                    RecipePhoto(data: recipe.photoData, title: recipe.title)
-                        .frame(height: 260)
-                        .frame(maxWidth: .infinity)
-                        .clipped()
+                if let data = recipe.photoData, let image = UIImage(data: data) {
+                    RecipeCover(image: Image(uiImage: image), size: image.size)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Photo of \(displayTitle)")
                 }
 
-                VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                    header
-                    TranslationBanner(recipe: recipe)
-                    properties
-                    ingredientsSection
-                    methodSection
-                    CookHistorySection(recipe: recipe) { isLoggingCook = true }
+                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        header
+                        TranslationBanner(recipe: recipe)
+                        adjustments
+                    }
+                    if !recipe.sortedIngredients.isEmpty { ingredientsSection }
+                    if !recipe.sortedSteps.isEmpty { methodSection }
                     if !recipe.notes.isEmpty {
                         Callout(symbol: "lightbulb.fill", color: .yellow) {
                             Text(recipe.notes)
                         }
                     }
+                    referenceDetails
+                    CookHistorySection(recipe: recipe) { isLoggingCook = true }
                 }
                 .padding(.horizontal, Theme.Spacing.page)
                 .padding(.top, recipe.photoData == nil ? Theme.Spacing.xs : Theme.Spacing.lg)
@@ -168,7 +171,6 @@ struct RecipeDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             if recipe.photoData == nil {
-                // Like a Notion page icon.
                 RecipePhoto(data: nil, title: recipe.title)
                     .frame(width: 56, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
@@ -178,6 +180,7 @@ struct RecipeDetailView: View {
                 .font(Theme.Fonts.pageTitle)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("recipe.title")
                 .onGeometryChange(for: Bool.self) { proxy in
                     proxy.frame(in: .scrollView).maxY < 0
                 } action: { isScrolledAway in
@@ -188,67 +191,102 @@ struct RecipeDetailView: View {
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
+            if recipe.prepTime != nil || recipe.cookTime != nil || recipe.totalTime != nil {
+                FlowLayout(spacing: Theme.Spacing.sm) {
+                    if let prep = recipe.prepTime { Text("Prep \(RecipeFormat.duration(prep))") }
+                    if let cook = recipe.cookTime { Text("Cook \(RecipeFormat.duration(cook))") }
+                    if let total = recipe.totalTime { Text("Total \(RecipeFormat.duration(total))").fontWeight(.medium) }
+                }
+                .font(Theme.Fonts.meta)
+                .foregroundStyle(Theme.Colors.textSecondary)
+                .accessibilityElement(children: .combine)
+            }
         }
     }
 
     @ViewBuilder
-    private var properties: some View {
-        let tags = recipe.sortedTags
-        VStack(alignment: .leading, spacing: 0) {
-            if let prepTime = recipe.prepTime {
-                PropertyRow("Prep", symbol: "timer") { Text(RecipeFormat.duration(prepTime)) }
-            }
-            if let cookTime = recipe.cookTime {
-                PropertyRow("Cook", symbol: "flame") { Text(RecipeFormat.duration(cookTime)) }
-            }
-            if let totalTime = recipe.totalTime {
-                PropertyRow("Total", symbol: "clock") { Text(RecipeFormat.duration(totalTime)) }
-            }
-            if recipe.servings != nil {
-                PropertyRow("Servings", symbol: "person.2", isInteractive: true) {
-                    ServingsStepper(value: servingsBinding)
+    private var adjustments: some View {
+        let yield = RecipeYield(servings: recipe.servings, text: recipe.yieldText)
+        let hasIngredients = !recipe.sortedIngredients.isEmpty
+        if let original = yield.original {
+            Text("Original yield · \(original)")
+                .font(Theme.Fonts.meta)
+                .foregroundStyle(Theme.Colors.textSecondary)
+        }
+        if yield.servings != nil || hasIngredients {
+            // Each control can move to the next line without squeezing its
+            // neighbours or taking away from its 44 pt touch target.
+            FlowLayout(spacing: Theme.Spacing.md) {
+                if yield.servings != nil {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Theme.Spacing.xs) {
+                            servingsLabel
+                            servingsControl
+                        }
                         .fixedSize()
-                        .accessibilityIdentifier("recipe.servings")
+                        VStack(alignment: .leading, spacing: 0) {
+                            servingsLabel
+                            servingsControl
+                        }
+                    }
                 }
-            } else if let yieldText = recipe.yieldText, !yieldText.isEmpty {
-                PropertyRow("Makes", symbol: "person.2") { Text(yieldText) }
-            }
-            if !recipe.sortedIngredients.isEmpty {
-                PropertyRow("Scale", symbol: "arrow.up.left.and.arrow.down.right", isInteractive: true) {
+                if hasIngredients {
                     scaleMenu
-                }
-                PropertyRow("Units", symbol: "ruler", isInteractive: true) {
                     unitsPicker
                 }
             }
-            if !tags.isEmpty {
-                PropertyRow("Tags", symbol: "tag") {
-                    FlowLayout(spacing: 6) {
-                        ForEach(tags) { tag in
-                            // The row says "Tags" once, so each pill reads
-                            // just its name.
-                            TagPill(tag.name, color: tag.color, accessibilityLabel: tag.name)
+            .font(Theme.Fonts.meta)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Theme.Spacing.xxs)
+            .overlay(alignment: .bottom) { Divider() }
+        }
+    }
+
+    private var servingsLabel: some View {
+        Text("Servings")
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .accessibilityHidden(true)
+    }
+
+    private var servingsControl: some View {
+        ServingsStepper(value: servingsBinding)
+            .accessibilityIdentifier("recipe.servings")
+    }
+
+    @ViewBuilder
+    private var referenceDetails: some View {
+        let tags = recipe.sortedTags
+        if !tags.isEmpty || recipe.lastCookedAt != nil || recipe.sourceURL != nil {
+            VStack(alignment: .leading, spacing: 0) {
+                if !tags.isEmpty {
+                    PropertyRow("Tags", symbol: "tag") {
+                        FlowLayout(spacing: 6) {
+                            ForEach(tags) { tag in
+                                // The row says "Tags" once, so each pill reads
+                                // just its name.
+                                TagPill(tag.name, color: tag.color, accessibilityLabel: tag.name)
+                            }
                         }
+                        .padding(.vertical, Theme.Spacing.xxs)
                     }
-                    .padding(.vertical, Theme.Spacing.xxs)
                 }
-            }
-            if let lastCookedAt = recipe.lastCookedAt {
-                PropertyRow("Last cooked", symbol: "checkmark.seal") {
-                    Text(Self.lastCookedText(lastCookedAt, count: recipe.cookLogs?.count ?? 0))
-                }
-            }
-            if let sourceURL = recipe.sourceURL {
-                PropertyRow("Source", symbol: "link", isInteractive: true) {
-                    Link(destination: sourceURL) {
-                        Text(Self.displayHost(of: sourceURL))
-                            .underline(color: Theme.Colors.border)
-                            .lineLimit(1)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                if let lastCookedAt = recipe.lastCookedAt {
+                    PropertyRow("Last cooked", symbol: "checkmark.seal") {
+                        Text(Self.lastCookedText(lastCookedAt, count: recipe.cookLogs?.count ?? 0))
                     }
-                    .accessibilityLabel("View original recipe")
-                    .accessibilityValue(Self.displayHost(of: sourceURL))
+                }
+                if let sourceURL = recipe.sourceURL {
+                    PropertyRow("Source", symbol: "link", isInteractive: true) {
+                        Link(destination: sourceURL) {
+                            Text(Self.displayHost(of: sourceURL))
+                                .underline(color: Theme.Colors.border)
+                                .lineLimit(1)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("View original recipe")
+                        .accessibilityValue(Self.displayHost(of: sourceURL))
+                    }
                 }
             }
         }
@@ -419,7 +457,7 @@ struct RecipeDetailView: View {
     private var servingsBinding: Binding<Int> {
         Binding {
             let base = recipe.servings ?? 1
-            return min(99, max(1, Int((Double(base) * scale).rounded())))
+            return Int(min(99, max(1, (Double(base) * scale).rounded())))
         } set: { newValue in
             guard let base = recipe.servings, base > 0 else { return }
             scale = Double(newValue) / Double(base)

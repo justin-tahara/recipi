@@ -71,7 +71,12 @@ struct TranslationSettingsSection: View {
     }
 
     private static func supportedLanguages() async -> [String] {
-        let supported = await LanguageAvailability().supportedLanguages
+        var supported = await LanguageAvailability().supportedLanguages
+        #if compiler(>=6.3)
+        if #available(iOS 26.4, *) {
+            supported += await LanguageAvailability(preferredStrategy: .highFidelity).supportedLanguages
+        }
+        #endif
         var seen = Set<String>()
         return supported
             .map(\.minimalIdentifier)

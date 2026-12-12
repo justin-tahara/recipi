@@ -200,8 +200,7 @@ private enum AppInfo {
     // Constant strings, so these never fail.
     static let repositoryURL = URL(string: "https://github.com/justin-tahara/recipi")!
     static let licenseURL = URL(string: "https://github.com/justin-tahara/recipi/blob/main/LICENSE")!
-    // Published from docs/ on GitHub Pages. App Store Connect uses the
-    // same two pages.
-    static let privacyPolicyURL = URL(string: "https://justin-tahara.github.io/recipi/privacy")!
-    static let supportURL = URL(string: "https://justin-tahara.github.io/recipi/support")!
+    // Use the public documents directly, independent of GitHub Pages.
+    static let privacyPolicyURL = repositoryURL.appending(path: "blob/main/docs/privacy.md")
+    static let supportURL = repositoryURL.appending(path: "blob/main/docs/support.md")
 }

@@ -47,6 +47,32 @@ Tick each box, and open an issue for anything that's off (a screenshot helps).
 - [ ] On a recipe page, the Units row changes units for that recipe only.
       Other recipes keep the app setting.
 
+## Recipe detail and cooking on two phones
+
+- [ ] On an iPhone 14 Pro Max, open a saved Japanese udon recipe with
+      a wide link preview. Check both edges of the title, summary, language
+      row, servings and Start cooking. Repeat in dark mode, Display Zoom
+      and the largest text size. Compare a portrait cover and no photo.
+- [ ] For a repeatable simulation, launch Debug with `-ui-testing -wide-recipe`.
+      The photo is a synthetic 1200 × 630 preview. The UI test attaches a
+      screenshot. Remove those arguments before testing Apple Intelligence.
+- [ ] Check English, Japanese and both Chinese scripts. At 2× confirm
+      `ご飯 2杯分` → `ご飯 4杯分`, `鸡蛋 2个` → `鸡蛋 4个` and
+      `牛奶 250毫升` → `牛奶 500毫升` in detail, cooking and groceries.
+      Check `24 cookies` and `Serves 4–6` retain the original yield.
+- [ ] On both phones, check a direct match such as “Boil the spaghetti”.
+      Tap **Ingredients for this step**, then **All ingredients**. Confirm
+      the scale and units match. Move forward and back quickly and verify
+      that a slow result never appears on the wrong step.
+- [ ] On an iPhone 17 with Apple Intelligence enabled, try “Slice the
+      scallions” with “3 green onions”, and “しょうゆを加える” with “醤油 大さじ2”.
+      Check for missed matches and unrelated rows. Try a rest step with no
+      ingredients. Treat the results as suggestions. Repeat offline and
+      with Apple Intelligence disabled to check the direct matches.
+- [ ] Optionally run `scripts/check-step-matches.sh` on an eligible Mac
+      for six model examples. Record the OS, language and result for each.
+      This uses the same model code and synthetic inputs, outside CI.
+
 ## Scaling
 
 - [ ] The scale menu: ½×, 1×, 2×, 3× and Custom… (try 1.5 and 1/3). Amounts update
@@ -80,10 +106,11 @@ Tick each box, and open an issue for anything that's off (a screenshot helps).
 
 ## Translation
 
-- [ ] Open the recipe in another language: a banner says what language it's
-      in and offers to translate. Translate: iOS may ask to download the
-      language first; then the title, ingredients and steps are in your
-      language and amounts still parse and scale.
+- [ ] Open a recipe in another language. The language row offers translation.
+      Try before and after downloading the language and in Airplane Mode.
+      Check that amounts still parse and scale. A translation that changes
+      a recognized amount or measure should leave that ingredient in the original.
+      Edit the recipe while a translation is pending and verify the edit stays.
 - [ ] Show original puts it back. If you edited the translation, it asks
       before replacing your edits.
 - [ ] Settings, Language: Don't translate hides the banner; Translate
@@ -127,8 +154,9 @@ Tick each box, and open an issue for anything that's off (a screenshot helps).
       Done and Save another copy.
 - [ ] Share a Google AMP link (from Google search results) and a link inside
       a message with other text: the real recipe page imports.
-- [ ] Settings, About: Privacy policy and Support open the pages (only after
-      GitHub Pages is turned on for `main` / `docs`).
+- [ ] In Settings → About, Privacy policy and Support open the correct
+      public documents while signed out of GitHub. Verify both links in
+      App Store Connect.
 - [ ] VoiceOver run-through (triple-click the side button if you set it as
       the accessibility shortcut): import a recipe, open it, scale it, start
       cooking, step through, and add to the grocery list. Every button says

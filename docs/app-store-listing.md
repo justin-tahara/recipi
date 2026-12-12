@@ -76,13 +76,13 @@ recipi is made by one person who wanted a recipe app that felt good to use and d
 - **Primary category:** Food & Drink. Secondary: none.
 - **Price:** Free, no in-app purchases.
 - **Copyright:** 2026 Justin Tahara
-- **Privacy Policy URL:** https://justin-tahara.github.io/recipi/privacy.html
-- **Support URL:** https://justin-tahara.github.io/recipi/support.html
-- **Marketing URL:** https://justin-tahara.github.io/recipi/
+- **Privacy policy** — https://github.com/justin-tahara/recipi/blob/main/docs/privacy.md
+- **Support** — https://github.com/justin-tahara/recipi/blob/main/docs/support.md
+- **Marketing** — https://github.com/justin-tahara/recipi
 
-These are GitHub Pages built from `docs/` on `main`, which still has to be
-turned on: Settings → Pages → Deploy from a branch → `main`, `/docs`. Check
-all three load before submitting.
+Check all three in a signed-out browser and on the release build. Verify
+the support page includes a working way to contact the developer. Copy
+the verified links to App Store Connect before submitting.
 
 ## App Privacy
 

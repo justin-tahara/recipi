@@ -33,6 +33,21 @@ enum SampleLibrary {
         var isChecked = false
     }
 
+    /// A wide link card and Japanese text exercise the full detail page.
+    /// Keep this out of the regular sample library and store screenshots.
+    static func seedWideRecipe(into context: ModelContext) {
+        var draft = RecipeDraft(title: "☆肉うどん☆")
+        draft.summary = "甘辛く煮た牛肉とねぎをのせた、あたたかいうどんです。"
+        draft.servings = 2
+        draft.yieldText = "2人分"
+        draft.ingredients = [.init("うどん 2玉"), .init("牛肉 200g"), .init("醤油 大さじ2"), .init("ねぎ 1本")]
+        draft.steps = [.init("牛肉をしょうゆで煮る。"), .init("うどんに牛肉とねぎをのせる。")]
+        draft.tags = ["うどん", "日本語", "牛または豚肉薄切り"]
+        let data = SamplePhoto.jpeg(samples[0].photo, widePreview: true)
+        let recipe = Recipe.insert(from: draft, photoData: data, into: context)
+        recipe.originalLanguage = "ja"
+    }
+
     /// Adds the sample recipes and grocery list to `context`.
     static func seed(into context: ModelContext) {
         let now = Date.now

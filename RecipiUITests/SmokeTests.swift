@@ -10,6 +10,35 @@ final class SmokeTests: XCTestCase {
     private let timeout: TimeInterval = 10
 
     @MainActor
+    func testWideJapaneseRecipeStaysInsidePhone() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-wide-recipe"]
+        app.launch()
+        let row = element("library.recipe", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: timeout))
+        row.tap()
+        let title = app.staticTexts["recipe.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: timeout))
+        XCTAssertEqual(title.label, "☆肉うどん☆")
+        let start = app.buttons["Start cooking"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: timeout))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Japanese recipe with wide cover"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        // A wide image used to move the left edge beyond the screen.
+        // Check the inset, since some accessibility frames clip at x = 0.
+        let bounds = app.frame
+        for control in [title, element("recipe.servings", in: app), app.buttons["Units"].firstMatch, start] {
+            XCTAssertTrue(control.waitForExistence(timeout: timeout))
+            XCTAssertGreaterThanOrEqual(control.frame.minX, bounds.minX + 12, control.debugDescription)
+            XCTAssertLessThanOrEqual(control.frame.maxX, bounds.maxX - 12, control.debugDescription)
+        }
+        XCTAssertTrue(start.isHittable)
+    }
+
+    @MainActor
     func testImportScaleCookAndShop() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -53,6 +82,12 @@ final class SmokeTests: XCTestCase {
         // Cooking mode: two steps, then finish.
         app.buttons["Start cooking"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Boil the spaghetti in salted water until al dente."].waitForExistence(timeout: timeout))
+        // UI tests use direct matches even on devices with a ready model.
+        let matches = app.buttons["cooking.stepIngredients"].firstMatch
+        XCTAssertTrue(matches.waitForExistence(timeout: timeout))
+        matches.tap()
+        XCTAssertTrue(app.staticTexts["500 g spaghetti"].firstMatch.waitForExistence(timeout: timeout))
+        matches.tap()
         let next = app.buttons["cooking.next"]
         XCTAssertTrue(next.waitForExistence(timeout: timeout))
         next.tap()
