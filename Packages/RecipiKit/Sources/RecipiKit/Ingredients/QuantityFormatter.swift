@@ -10,6 +10,8 @@ enum QuantityFormatter {
 
     static func string(from value: Double) -> String {
         guard value.isFinite, value > 0 else { return "0" }
+        // Small but positive amounts, especially yeast, must not round to zero.
+        if value < 0.02 { return String(format: "%.5g", value) }
         var whole = value.rounded(.down)
         let remainder = value - whole
 

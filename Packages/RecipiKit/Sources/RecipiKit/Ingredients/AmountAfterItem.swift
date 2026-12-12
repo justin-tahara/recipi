@@ -1,16 +1,9 @@
 import Foundation
 
-/// Japanese recipes write the amount after the item: "砂糖 大さじ2",
-/// "醤油 大さじ1と1/2", "卵 2個", "水 200ml". This reads those lines so they
-/// scale like "2 tbsp sugar" does, and keeps them in their own order:
-/// "砂糖 大さじ2" doubled is "砂糖 大さじ4".
-///
-/// It's kept narrow so English lines are never read this way. The line has
-/// to end with the amount and a unit we know, written either before the
-/// amount (大さじ, 小さじ, カップ) or after it (g, kg, ml, cc, L, グラム, カップ,
-/// and the counters 個, 本, 枚, 片), and the item has to be written in
-/// Japanese. Anything else, like "ご飯 2杯分" or "砂糖 大さじ2（お好みで）",
-/// is left without an amount, as before.
+/// Read item-first Japanese and Chinese lines while preserving source order.
+/// Only match kana or Han text followed by a known amount and unit. Unclear
+/// descriptions and notes remain untouched. Count units scale without
+/// assuming a weight or volume for a bowl, serving, or regional cup.
 enum AmountAfterItem {
     /// Units written before the amount, as in "大さじ2" or "カップ1".
     private static let unitsBefore: [(word: String, unit: String)] = [
@@ -24,6 +17,10 @@ enum AmountAfterItem {
         "ml": "ml", "cc": "ml", "l": "l",
         "カップ": japaneseCup,
         "個": "個", "本": "本", "枚": "枚", "片": "片",
+        "杯分": "杯分", "杯": "杯", "玉": "玉", "袋": "袋",
+        "个": "个", "颗": "颗", "顆": "顆", "只": "只", "隻": "隻",
+        "根": "根", "瓣": "瓣", "块": "块", "塊": "塊", "碗": "碗",
+        "条": "条", "條": "條", "勺": "勺", "匙": "匙",
     ]
 
     /// A Japanese cup is 200 ml, not a US cup (about 237 ml), so it's its own
@@ -65,13 +62,13 @@ enum AmountAfterItem {
                 guard after.isEmpty else { continue }
                 unit = before.unit
                 item = before.item
-            } else if let afterUnit = unitsAfter[after] {
+            } else if let afterUnit = unitsAfter[after] ?? Units.chineseMeasures[after] {
                 unit = afterUnit
                 item = Substring(lead)
             } else {
                 continue
             }
-            guard isJapanese(item) else { continue }
+            guard hasKanaOrHan(item) else { continue }
 
             return ParsedIngredient(
                 original: original,
@@ -109,8 +106,8 @@ enum AmountAfterItem {
         return !(previous.isASCII && previous.isNumber) && previous != "." && previous != "," && previous != "/"
     }
 
-    /// True when `text` has kana or kanji in it.
-    private static func isJapanese(_ text: Substring) -> Bool {
+    /// True when `text` has kana or Han characters in it.
+    private static func hasKanaOrHan(_ text: Substring) -> Bool {
         text.unicodeScalars.contains { scalar in
             let value = scalar.value
             // Hiragana and katakana, CJK ideographs, and 々.

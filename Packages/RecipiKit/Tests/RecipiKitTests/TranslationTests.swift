@@ -272,6 +272,23 @@ struct RecipeTranslationPlanTests {
         #expect(ingredientTexts == ["醤油 大さじ2", "卵 2個", "Sel"])
     }
 
+    @Test func keepsOriginalWhenTranslatingWouldChangeAnAmountOrMeasure() {
+        let lines = ["醤油 大さじ2", "鸡蛋 2个", "牛奶 250毫升", "2–3 cloves garlic", "1 cup water", "卵 2個", "牛奶 100毫升"]
+        let plan = RecipeTranslationPlan(RecipeText(ingredients: lines.map { .init($0) }))
+        let result = plan.apply([
+            "ingredient.0": "2 tsp soy sauce",
+            "ingredient.1": "eggs",
+            "ingredient.2": "25 ml milk",
+            "ingredient.3": "clous de girofle",
+            "ingredient.4": "litre d’eau",
+            "ingredient.5": "2 eggs",
+            "ingredient.6": "100 ml milk",
+        ])
+        #expect(result.ingredients.map(\.text) == [
+            "醤油 大さじ2", "鸡蛋 2个", "牛奶 250毫升", "2–3 clous de girofle", "1 cup water", "2 eggs", "100 ml milk",
+        ])
+    }
+
     @Test func keepsDecimalCommasAsWritten() {
         let plan = RecipeTranslationPlan(RecipeText(ingredients: [.init("1,5 kg de bœuf")]))
         #expect(plan.segments.map(\.text) == ["kg de bœuf"])
