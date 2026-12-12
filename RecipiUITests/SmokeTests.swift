@@ -69,6 +69,12 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(row.label.contains("Lemon Garlic Spaghetti"))
         row.tap()
 
+        // The visible label must remain reachable separately from the
+        // adjustable control, even when it wraps above the stepper.
+        let servingsLabel = app.staticTexts["recipe.servingsLabel"].firstMatch
+        XCTAssertTrue(servingsLabel.waitForExistence(timeout: timeout))
+        XCTAssertEqual(servingsLabel.label, "Servings")
+
         // Serves 4; one more scales 400 g to 500 g.
         let servings = element("recipe.servings", in: app)
         XCTAssertTrue(servings.waitForExistence(timeout: timeout))

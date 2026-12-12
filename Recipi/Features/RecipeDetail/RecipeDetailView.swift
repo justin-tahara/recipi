@@ -245,7 +245,7 @@ struct RecipeDetailView: View {
     private var servingsLabel: some View {
         Text("Servings")
             .foregroundStyle(Theme.Colors.textSecondary)
-            .accessibilityHidden(true)
+            .accessibilityIdentifier("recipe.servingsLabel")
     }
 
     private var servingsControl: some View {
