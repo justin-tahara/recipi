@@ -18,6 +18,11 @@ enum TestSupport {
             || process.environment["XCTestConfigurationFilePath"] != nil
     }
 
+    static var seedsWideRecipe: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains(launchArgument) && arguments.contains("-wide-recipe")
+    }
+
     static var seedsSampleLibrary: Bool {
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.contains(launchArgument) && arguments.contains(sampleLibraryArgument)
@@ -28,6 +33,10 @@ enum TestSupport {
     static func pinPreferences() {
         guard ProcessInfo.processInfo.arguments.contains(launchArgument) else { return }
         UserDefaults.appGroup().setPreference(.asWritten, for: PreferenceKeys.measurements)
+        if seedsWideRecipe {
+            UserDefaults.appGroup().setPreference(.language("en"), for: PreferenceKeys.recipeLanguage)
+            UserDefaults.appGroup().setPreference(false, for: PreferenceKeys.translateAutomatically)
+        }
     }
 
     /// Routes `URLSession.shared`, which the import sheet uses, through

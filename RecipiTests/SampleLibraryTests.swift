@@ -33,6 +33,19 @@ struct SampleLibraryTests {
         #expect(groceries.contains { !$0.isChecked })
     }
 
+    @Test func wideRecipeUsesALandscapeLinkPreview() throws {
+        let container = try RecipiStore.makeContainer(inMemory: true)
+        let context = container.mainContext
+        SampleLibrary.seedWideRecipe(into: context)
+        let recipes = try context.fetch(FetchDescriptor<Recipe>())
+        let recipe = try #require(recipes.first)
+        #expect(recipes.count == 1)
+        #expect(recipe.originalLanguage == "ja")
+        let photo = try #require(recipe.photoData)
+        let size = try #require(RecipePhotoProcessor.pixelSize(of: photo))
+        #expect(size.width == 1200 && size.height == 630)
+    }
+
     @Test func drawsADifferentPhotoForEachRecipe() throws {
         let photos = SampleLibrary.samples.compactMap { SamplePhoto.jpeg($0.photo) }
         #expect(photos.count == SampleLibrary.samples.count)

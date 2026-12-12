@@ -14,7 +14,9 @@ struct RecipiApp: App {
             fatalError("Couldn't open the recipe store: \(error)")
         }
         #if DEBUG
-        if TestSupport.seedsSampleLibrary {
+        if TestSupport.seedsWideRecipe {
+            SampleLibrary.seedWideRecipe(into: container.mainContext)
+        } else if TestSupport.seedsSampleLibrary {
             SampleLibrary.seed(into: container.mainContext)
         }
         #endif

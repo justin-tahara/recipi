@@ -6,8 +6,7 @@ import SwiftUI
 // `.translationTask` action, on the main actor, and never stored.
 @preconcurrency import Translation
 
-/// A small callout under a recipe's title when the recipe is in another
-/// language: "This recipe is in French. Translate to English", then
+/// A language row under the title. "French · Translate to English", then
 /// "Translated from French · Show original". Translation runs on the
 /// device with Apple's Translation framework; the first time, iOS may ask
 /// to download the language. recipi sends nothing anywhere.
@@ -28,17 +27,21 @@ struct TranslationBanner: View {
     @State private var pendingTarget: String?
     /// Whether this device can translate between the two languages.
     @State private var availability: LanguageAvailability.Status?
+    @State private var preferHighFidelity = false
     @State private var isTranslating = false
     @State private var failureMessage: String?
     @State private var isConfirmingShowOriginal = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let mode {
-            Callout(symbol: symbol(for: mode), color: mode.isOffer && availability == .unsupported ? .gray : .blue) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.xs) {
+                Image(systemName: symbol(for: mode))
+                    .foregroundStyle(Theme.Colors.textSecondary)
+                    .accessibilityHidden(true)
                 content(for: mode)
-                    .font(Theme.Fonts.meta)
             }
+            .font(Theme.Fonts.meta)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .motion(Motion.smooth, value: contentKey)
             .translationTask(configuration) { session in
                 await translate(using: session)
@@ -67,11 +70,6 @@ struct TranslationBanner: View {
         /// The recipe shows a translation from `source` (nil if unknown)
         /// into `target`.
         case translated(source: String?, target: String)
-
-        var isOffer: Bool {
-            if case .offer = self { return true }
-            return false
-        }
     }
 
     private var mode: Mode? {
@@ -113,7 +111,7 @@ struct TranslationBanner: View {
                 Text("This recipe is in \(name(source)). Translating \(name(source)) into \(name(target)) isn't available on this device yet.")
                     .foregroundStyle(Theme.Colors.textSecondary)
             } else {
-                row("This recipe is in \(name(source)).") {
+                row(name(source)) {
                     actionButton("Translate to \(name(target))") { startTranslation(to: target) }
                 }
             }
@@ -125,15 +123,17 @@ struct TranslationBanner: View {
     }
 
     private func row<Action: View>(_ message: String, @ViewBuilder action: () -> Action) -> some View {
-        // The button goes under the message at the accessibility sizes.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: Theme.Spacing.xs))
-        return layout {
-            Text(message)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            action()
+        let label = Text(message).foregroundStyle(Theme.Colors.textSecondary)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Spacing.sm) {
+                label.fixedSize()
+                Spacer(minLength: 0)
+                action().fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                label
+                action()
+            }
         }
     }
 
@@ -146,9 +146,7 @@ struct TranslationBanner: View {
         .buttonStyle(.borderless)
         .fontWeight(.semibold)
         .foregroundStyle(Theme.Colors.accent)
-        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
-        // A 44 pt target without making the callout taller.
-        .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 0 : -Theme.Spacing.sm)
+        .multilineTextAlignment(.leading)
     }
 
     private func symbol(for mode: Mode) -> String {
@@ -181,10 +179,23 @@ struct TranslationBanner: View {
             availability = nil
             return
         }
-        let status = await LanguageAvailability().status(
-            from: Locale.Language(identifier: sourceLanguage),
-            to: Locale.Language(identifier: targetLanguage)
-        )
+        let from = Locale.Language(identifier: sourceLanguage)
+        let to = Locale.Language(identifier: targetLanguage)
+        availability = nil
+        preferHighFidelity = false
+        var status = await LanguageAvailability().status(from: from, to: to)
+        #if compiler(>=6.3)
+        if #available(iOS 26.4, *) {
+            let enhanced = await LanguageAvailability(preferredStrategy: .highFidelity).status(from: from, to: to)
+            guard !Task.isCancelled else { return }
+            // Don't require another download when a usable pair is installed.
+            if enhanced == .installed || (status != .installed && enhanced == .supported) {
+                status = enhanced
+                preferHighFidelity = true
+            }
+        }
+        #endif
+        guard !Task.isCancelled else { return }
         availability = status
 
         guard preferences.translatesAutomatically, status == .installed, !isTranslating, failureMessage == nil else {
@@ -208,12 +219,14 @@ struct TranslationBanner: View {
         pendingTarget = target
         failureMessage = nil
         isTranslating = true
-        if configuration?.source == source, configuration?.target == targetLanguage {
-            // Same languages as last time: run the task again.
-            configuration?.invalidate()
-        } else {
-            configuration = TranslationSession.Configuration(source: source, target: targetLanguage)
+        var next = TranslationSession.Configuration(source: source, target: targetLanguage)
+        #if compiler(>=6.3)
+        if #available(iOS 26.4, *), preferHighFidelity {
+            next.preferredStrategy = .highFidelity
         }
+        #endif
+        if configuration == next { next.invalidate() }
+        configuration = next
     }
 
     /// Translates the original title, summary, headings, ingredients and
@@ -223,6 +236,7 @@ struct TranslationBanner: View {
         pendingTarget = nil
         defer { isTranslating = false }
 
+        let baseline = recipe.currentText
         let plan = RecipeTranslationPlan(recipe.translationSource)
         guard !plan.segments.isEmpty else { return }
         do {
@@ -233,6 +247,10 @@ struct TranslationBanner: View {
                     translations[id] = response.targetText
                 }
             }
+            // A download can take long enough for the user to edit or
+            // restore a recipe, or for a CloudKit update to arrive.
+            guard !Task.isCancelled, recipe.currentText == baseline, recipe.translationSource == plan.source,
+                  target == targetLanguage, !recipe.hasEditedTranslation else { return }
             let translated = plan.apply(translations)
             withMotion(Motion.smooth, reduceMotion: reduceMotion) {
                 recipe.applyTranslation(translated, of: plan.source, to: target, in: modelContext)
