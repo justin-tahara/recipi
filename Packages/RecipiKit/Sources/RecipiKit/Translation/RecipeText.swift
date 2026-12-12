@@ -129,6 +129,16 @@ public struct RecipeTranslationPlan: Sendable, Equatable {
             } else {
                 text = translated("ingredient.\(index)", line.text)
             }
+            // Whole-line translations (e.g. 卵 2個) can lose the amount.
+            // A translated unit can also change even with a protected prefix.
+            let before = IngredientParser.parse(line.text)
+            if before.quantity != nil {
+                let after = IngredientParser.parse(text)
+                guard before.quantity == after.quantity, before.upperQuantity == after.upperQuantity,
+                      before.measuredUnit?.unit == after.measuredUnit?.unit else {
+                    return RecipeText.Line(line.text, section: section(line.section))
+                }
+            }
             return RecipeText.Line(text, section: section(line.section))
         }
         let steps = source.steps.enumerated().map { (index, line) -> RecipeText.Line in

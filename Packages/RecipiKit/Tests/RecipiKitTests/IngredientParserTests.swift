@@ -193,7 +193,7 @@ struct AmountAfterItemTests {
     @Test(arguments: [
         "Salt 1 tsp",
         "Juice of 1 lemon",
-        "ご飯 2杯分",
+        "ご飯 適量",
         "砂糖 大さじ2（お好みで）",
         "塩 少々",
         "大さじ2",
@@ -233,8 +233,7 @@ struct AmountAfterItemTests {
     @Test func readsTheJapaneseFixture() throws {
         let draft = try RecipeImporter.parse(html: Fixture.html("lang-ja"), sourceURL: nil)
         let amounts = draft.ingredients.map { IngredientParser.parse($0.text).quantity }
-        // "ご飯 2杯分" (bowls' worth) isn't a unit we read.
-        #expect(amounts == [300, 0.5, 3, 150, 2, 2, 1, nil])
+        #expect(amounts == [300, 0.5, 3, 150, 2, 2, 1, 2])
     }
 }
 

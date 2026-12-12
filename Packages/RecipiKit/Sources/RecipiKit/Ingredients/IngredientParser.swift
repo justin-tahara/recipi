@@ -94,6 +94,18 @@ struct AmountScanner {
             return whole + vulgar
         }
 
+        // A hyphen joins a whole number to a proper fraction in "1-1/2".
+        // Backtrack for actual ranges like "1-2" and "1-2/1".
+        if whole >= 1, whole.rounded() == whole, position < characters.count, characters[position] == "-" {
+            position += 1
+            if let fraction = scanVulgarFraction() { return whole + fraction }
+            if let numerator = scanInteger(), numerator > 0, scanFractionSlash(),
+               let denominator = scanInteger(), denominator > numerator {
+                return whole + Double(numerator) / Double(denominator)
+            }
+            position = afterWhole
+        }
+
         // "1 1/2" or "1 ½"
         if position < characters.count, characters[position] == " " {
             position += 1
@@ -138,7 +150,8 @@ struct AmountScanner {
     ///
     /// - A comma followed by exactly three digits separates thousands, as
     ///   in "1,000 g" or "12,500" (one to three digits before the first
-    ///   comma, three in every group after it).
+    ///   comma, three in every group after it). A leading zero instead
+    ///   marks a decimal such as "0,125 kg".
     /// - A comma followed by one or two digits is a decimal comma, as in
     ///   "1,5 kg" or "0,25 l", unless another comma or a point follows
     ///   ("1,5,6" stays 1).
@@ -152,12 +165,12 @@ struct AmountScanner {
         position += wholeDigits
         var number = String(characters[start..<position])
 
-        if isComma(at: position), wholeDigits <= 3, digitCount(from: position + 1) == 3 {
+        if isComma(at: position), wholeDigits <= 3, number != "0", digitCount(from: position + 1) == 3 {
             while isComma(at: position), digitCount(from: position + 1) == 3 {
                 number += String(characters[(position + 1)..<(position + 4)])
                 position += 4
             }
-        } else if isComma(at: position), (1...2).contains(digitCount(from: position + 1)) {
+        } else if isComma(at: position), (1...(number == "0" ? 3 : 2)).contains(digitCount(from: position + 1)) {
             let fractionStart = position + 1
             let fractionEnd = fractionStart + digitCount(from: fractionStart)
             let followedBySeparator = fractionEnd < characters.count && (characters[fractionEnd] == "," || characters[fractionEnd] == ".")

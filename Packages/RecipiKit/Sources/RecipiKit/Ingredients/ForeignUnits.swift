@@ -31,8 +31,16 @@ extension Units {
         ("大さじ", "tbsp"), ("小さじ", "tsp"), ("グラム", "g"),
     ]
 
+    static let chineseMeasures: [String: String] = [
+        "克": "g", "公克": "g", "千克": "kg", "公斤": "kg",
+        "毫升": "ml", "公升": "l", "升": "l",
+        "大匙": "tbsp", "汤匙": "tbsp", "湯匙": "tbsp",
+        "小匙": "tsp", "茶匙": "tsp",
+    ]
+
     /// Longest first, so "cucchiaino" wins over "cucchiai".
-    private static let foreignAliases = foreignAliasList.sorted { $0.word.count > $1.word.count }
+    private static let foreignAliases = (foreignAliasList + chineseMeasures.map { (word: $0.key, unit: $0.value) })
+        .sorted { $0.word.count > $1.word.count }
 
     /// The foreign unit `text` starts with, normalised like the English
     /// ones, and how many characters it takes up. Case is ignored. A word
